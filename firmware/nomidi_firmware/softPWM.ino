@@ -26,11 +26,11 @@ void initLED() {
 
 void updateSoftPWM() {
   for (int i = 0; i < 10; i++) {
-    if ((softPWMtic % softPWMres) < ledIntesity[i]) {
+    if (softPWMtic < ledIntesity[i]) {
       digitalWrite(ledPins[i], HIGH);
     } else {
       digitalWrite(ledPins[i], LOW);
     }
   }
-  softPWMtic++;
+  softPWMtic = (softPWMtic + 1) % softPWMres;
 }

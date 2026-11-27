@@ -18,8 +18,8 @@
   along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <NativeEthernet.h>
-#include <NativeEthernetUdp.h>
+#include <QNEthernet.h>
+using namespace qindesign::network;
 #include <OSCBundle.h>
 #include <Chrono.h>
 #include "SevSeg.h"
@@ -58,6 +58,7 @@ const int inputValueHighCut = 4090;
 const int inputHysteresisMax = 15;
 const int inputHysteresisMin = 1; // 1
 const int inputHysteresisIntervall = 50;
+const int inputButtonThreshold = 2048; // measured: released 0-2, pressed ~4093
 
 const int ADDR_A = 2;
 const int ADDR_B = 3;
@@ -76,7 +77,7 @@ const int POT0_X = A2;
 const int POT0_INH = 8;
 volatile double POT0_RAW[] = { 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0};
 volatile int POT0_VALUES[] = { 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0};
-volatile int POT0_VALUES_LAST[] = { -111 , -111, -111, -111, 111, 111 , -111, -111, -111, -111};
+volatile int POT0_VALUES_LAST[] = { -111 , -111, -111, -111, -111, -111 , -111, -111, -111, -111};
 volatile int POT0_HYS[] = { inputHysteresisMax, inputHysteresisMax, inputHysteresisMax, inputHysteresisMax, inputHysteresisMax, inputHysteresisMax, inputHysteresisMax, inputHysteresisMax, inputHysteresisMax, inputHysteresisMax };
 volatile long POT0_HYS_LAST_CHANGE[] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 

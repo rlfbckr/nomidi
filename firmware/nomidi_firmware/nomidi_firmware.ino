@@ -1,5 +1,3 @@
-#include <Esplora.h>
-
 /*
   This file is part of
   NOMIDI - A OSC based performance controller
@@ -87,18 +85,45 @@ void loop() {
 
 }
 
+void routeOSC(OSCMessage &msgIn) {
+  if (!msgIn.hasError()) {
+    msgIn.route("/nm/set7seg", OSCset7Seg);
+    msgIn.route("/nm/set7segall", OSCset7SegAll);
+    msgIn.route("/nm/setled", OSCsetLED);
+  }
+}
+
+void routeOSC(OSCBundle &msgIn) {
+  if (!msgIn.hasError()) {
+    msgIn.route("/nm/set7seg", OSCset7Seg);
+    msgIn.route("/nm/set7segall", OSCset7SegAll);
+    msgIn.route("/nm/setled", OSCsetLED);
+  }
+}
+
+// OSCBundle drops plain messages and OSCMessage can't parse bundles:
+// pick the decoder from the first byte ('#bundle' vs. '/address')
+void handleOSCPacket(uint8_t *data, int len) {
+  if (len <= 0) return;
+  if (data[0] == '#') {
+    OSCBundle bundle;
+    bundle.fill(data, len);
+    routeOSC(bundle);
+  } else {
+    OSCMessage msg;
+    msg.fill(data, len);
+    routeOSC(msg);
+  }
+}
+
+uint8_t oscInBuffer[1536];
+
 #ifdef USE_ETHERNET
 void readUdpOsc() {
-  OSCMessage msgIn;
   int msg_size;
   if ((msg_size = Udp.parsePacket()) > 0) {
-    while (msg_size--)
-      msgIn.fill(Udp.read());
-    if (!msgIn.hasError()) {
-      msgIn.route("/nm/set7seg", OSCset7Seg);
-      msgIn.route("/nm/set7segall", OSCset7SegAll);
-      msgIn.route("/nm/setled", OSCsetLED);
-    }
+    int len = Udp.read(oscInBuffer, min(msg_size, (int)sizeof(oscInBuffer)));
+    handleOSCPacket(oscInBuffer, len);
   }
 }
 #endif
@@ -106,30 +131,17 @@ void readUdpOsc() {
 #ifdef USE_SLIP_SERIAL
 void readSerialOSC() {
   if (SLIPSerial.available()) {
-    OSCBundle msgIn;
-
-    int size;
-    while (!SLIPSerial.endofPacket())
-      if ((size = SLIPSerial.available()) > 0) {
-        while (size--) msgIn.fill(SLIPSerial.read());
+    int len = 0;
+    while (!SLIPSerial.endofPacket()) {
+      while (SLIPSerial.available() > 0) {
+        uint8_t b = SLIPSerial.read();
+        if (len < (int)sizeof(oscInBuffer)) oscInBuffer[len++] = b;
       }
-    if (!msgIn.hasError()) {
-      msgIn.route("/nm/set7seg", OSCset7Seg);
-      msgIn.route("/nm/set7segall", OSCset7SegAll);
-      msgIn.route("/nm/setled", OSCsetLED);
-      // msgIn.route("/nm/sendall", OSCsendAll);
-
     }
+    handleOSCPacket(oscInBuffer, len);
   }
 }
 #endif
-
-void action(OSCMessage &msg, int addrOffset) {
-  //digitalWrite(ledPins[msg.getInt(0)], HIGH);
-  ledIntesity[msg.getInt(0)] = 100;
-  delay(100);
-  ledIntesity[msg.getInt(0)] = 0;
-}
 
 void updateSevenSegment() {
   sevseg.setChars(segmentData);

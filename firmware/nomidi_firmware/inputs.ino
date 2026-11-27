@@ -44,13 +44,13 @@ void readInputs() {
   delayMicroseconds(20);
   for (int i = 0; i < 10 ; i++) {
     // POT 1
-    POT1_RAW[i] = (POT1_RAW[i] * (1.0 - inputValueSmoothing) + (mux_pot1.read(9 - i) - inputValueSmoothing));
+    POT1_RAW[i] = POT1_RAW[i] * (1.0 - inputValueSmoothing) + mux_pot1.read(9 - i) * inputValueSmoothing;
     int tmp_pot1 = map(constrain((POT1_RAW[i] * inputValueGain), inputValueLowCut , inputValueHighCut), inputValueLowCut , inputValueHighCut, 0 , 4095);
 
     //  int tmp_pot1 = map(constrain((mux_pot1.read(9 - i) * inputValueGain), inputValueLowCut , inputValueHighCut), inputValueLowCut , inputValueHighCut, 0 , 4095);
-    if (abs(tmp_pot1 - POT0_VALUES[i]) >= POT1_HYS[i]) {
+    if (abs(tmp_pot1 - POT1_VALUES[i]) >= POT1_HYS[i]) {
       POT1_VALUES[i] = tmp_pot1;
-      if (POT0_HYS[i] > inputHysteresisMin) {
+      if (POT1_HYS[i] > inputHysteresisMin) {
         POT1_HYS[i]--;
         POT1_HYS_LAST_CHANGE[i] = millis();
       }
@@ -85,13 +85,13 @@ void readInputs() {
   for (int i = 0; i < 10 ; i++) {
     BUTTON1_VALUES_LAST[i] = BUTTON1_VALUES[i];
     BUTTON0_VALUES_LAST[i] = BUTTON0_VALUES[i];
-    if (mux_button0.read(9 - i) > 10) {
+    if (mux_button0.read(9 - i) > inputButtonThreshold) {
       BUTTON0_VALUES[i] = 1;
     } else {
       BUTTON0_VALUES[i] = 0;
     }
 
-    if (mux_button1.read(9 - i) > 10) {
+    if (mux_button1.read(9 - i) > inputButtonThreshold) {
       BUTTON1_VALUES[i] = 1;
     } else {
       BUTTON1_VALUES[i] = 0;
@@ -128,28 +128,25 @@ void readInputs() {
     BUTTON0_PUSHTIME[9] = 0;
     _SETUPMODE_ = !_SETUPMODE_;
     if (!_SETUPMODE_) {
-      sprintf(segmentData, "- NOMIDI -");
+      sprintf(segmentData, "--NoMidi--");
     }
   }
+  // setup mode buttons: always consume the press, only act on it in setup mode
   if (BUTTON0_PUSHTIME[1] > 10) {
-    //  Serial.println("BUTTON_SWI !!!");
     BUTTON0_PUSHTIME[1] = 0;
-    BUTTON_SWI = true;
+    if (_SETUPMODE_) BUTTON_SWI = true;
   }
   if (BUTTON0_PUSHTIME[2] > 10) {
-    //  Serial.println("BUTTON_PRE !!!");
     BUTTON0_PUSHTIME[2] = 0;
-    BUTTON_PRE = true;
+    if (_SETUPMODE_) BUTTON_PRE = true;
   }
   if (BUTTON0_PUSHTIME[3] > 10) {
-    // Serial.println("BUTTON_NXT !!!");
     BUTTON0_PUSHTIME[3] = 0;
-    BUTTON_NXT = true;
+    if (_SETUPMODE_) BUTTON_NXT = true;
   }
   if (BUTTON0_PUSHTIME[4] > 10) {
-    //   Serial.println("BUTTON_SEL !!!");
     BUTTON0_PUSHTIME[4] = 0;
-    BUTTON_SEL = true;
+    if (_SETUPMODE_) BUTTON_SEL = true;
   }
 
   delayMicroseconds(10);

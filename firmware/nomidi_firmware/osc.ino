@@ -51,9 +51,8 @@ void OSCset7Seg(OSCMessage &msg, int addrOffset) {
 }
 
 void OSCset7SegAll(OSCMessage &msg, int addrOffset) {
-  int pos = msg.getInt(0);
-  char letter = (char) msg.getInt(1);
-  for (int i = 0; i < 10; i++) {
+  int n = min(msg.size(), 10);
+  for (int i = 0; i < n; i++) {
     segmentData[i] = (char) msg.getInt(i);
   }
 }
@@ -82,16 +81,18 @@ void sendInputsOSC() {
       BUTTON1_VALUES_LAST_SEND[i] = BUTTON1_VALUES[i];
     }
   }
+  if (bndl.size() > 0) {
 #ifdef USE_SLIP_SERIAL
-  SLIPSerial.beginPacket();
-  bndl.send(SLIPSerial);
-  SLIPSerial.endPacket();
+    SLIPSerial.beginPacket();
+    bndl.send(SLIPSerial);
+    SLIPSerial.endPacket();
 #endif
 #ifdef USE_ETHERNET
-  Udp.beginPacket(serverIP, serverPort);
-  bndl.send(Udp);
-  Udp.endPacket();
+    Udp.beginPacket(serverIP, serverPort);
+    bndl.send(Udp);
+    Udp.endPacket();
 #endif
+  }
   bndl.empty();
 
 }

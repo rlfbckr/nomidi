@@ -483,7 +483,17 @@ void SevSeg::setChars(char str[]) {
   for (byte digitNum = 0; digitNum < numDigits; digitNum++) {
     char ch = str[strIdx];
     if (ch == '\0') break; // NULL string terminator
-    if (ch >= '0' && ch <= '9') { // Numerical
+    // case-sensitive glyphs; all other letters map to one glyph regardless of case
+    if (ch == 'N') {
+      digitCodes[digitNum] = B00110111; // uppercase N (alphaCodes holds 'n')
+    }
+    else if (ch == 'o') {
+      digitCodes[digitNum] = B01011100; // lowercase o
+    }
+    else if (ch == 'i') {
+      digitCodes[digitNum] = B00000100; // lowercase i
+    }
+    else if (ch >= '0' && ch <= '9') { // Numerical
       digitCodes[digitNum] = numeralCodes[ch - '0'];
     }
     else if (ch >= 'A' && ch <= 'Z') {
