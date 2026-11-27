@@ -106,10 +106,13 @@ LED (single)
 ```
 7Segment (single segment)
 ```
-/nm/set7seg <pos 0-9> <character as ASCII code>
+/nm/set7seg <pos 0-9> <character>
 ```
 
 7Segment (all segments)
 ```
 /nm/set7segall <character> <character> <character> <character> <character> <character> <character> <character> <character> <character>
 ```
+`<character>` is an ASCII code (`65` = `A`), a digit `0`-`9`, or a string (first character is used).
+
+Setup mode: hold bottom buttons 0 and 9 together for 2 s. Button 1 switches the menu item, buttons 2 / 3 decrease / increase the value (e.g. display brightness).

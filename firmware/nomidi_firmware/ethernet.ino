@@ -22,14 +22,13 @@
 
 void initEthernet() {
   Ethernet.onLinkState([](bool state) {
-    Serial.print(millis());
-    Serial.println(state ? " > Link status: On" : " > Link status: Off");
+    LOG("%lu > Link status: %s\n", millis(), state ? "On" : "Off");
   });
   Ethernet.setMACAddress(mac);
   IPAddress gateway = myIP;
   gateway[3] = 1;
   if (!Ethernet.begin(myIP, IPAddress(255, 255, 255, 0), gateway)) {
-    Serial.println("> Ethernet start failed");
+    LOG("> Ethernet start failed\n");
     return;
   }
   Udp.begin(incommingPort);

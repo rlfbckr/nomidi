@@ -106,30 +106,31 @@ void readInputs() {
     }
 
     if (BUTTON0_VALUES_LAST[i] == 1 && BUTTON0_VALUES[i] == 0) {
-      Serial.print("BUTTON0_PUSHTIME[");
-      Serial.print( i );
-      Serial.print("] = ");
       BUTTON0_PUSHTIME[i] = millis() - BUTTON0_PUSHTIME_START[i];
-      Serial.println(BUTTON0_PUSHTIME[i]);
+      LOG("BUTTON0_PUSHTIME[%d] = %ld\n", i, BUTTON0_PUSHTIME[i]);
     }
 
     if (BUTTON1_VALUES_LAST[i] == 1 && BUTTON1_VALUES[i] == 0) {
-      Serial.print("BUTTON1_PUSHTIME[");
-      Serial.print( i );
-      Serial.print("] = ");
       BUTTON1_PUSHTIME[i] = millis() - BUTTON1_PUSHTIME_START[i];
-      Serial.println(BUTTON1_PUSHTIME[i]);
+      LOG("BUTTON1_PUSHTIME[%d] = %ld\n", i, BUTTON1_PUSHTIME[i]);
     }
   }
 
-  if (BUTTON0_PUSHTIME[0] > 2000 && BUTTON0_PUSHTIME[9] > 2000) {
-    //  Serial.println(" C O N F I G   M*O*D*E !!!");
-    BUTTON0_PUSHTIME[0] = 0;
-    BUTTON0_PUSHTIME[9] = 0;
+  // setup mode toggle: bottom buttons 0 and 9 held together for 2 s.
+  // Fires once while held; re-arms only after both are released.
+  static bool setupComboLatched = false;
+  bool setupComboHeld = BUTTON0_VALUES[0] && BUTTON0_VALUES[9] &&
+                        millis() - BUTTON0_PUSHTIME_START[0] > 2000 &&
+                        millis() - BUTTON0_PUSHTIME_START[9] > 2000;
+  if (setupComboHeld && !setupComboLatched) {
+    setupComboLatched = true;
     _SETUPMODE_ = !_SETUPMODE_;
     if (!_SETUPMODE_) {
       sprintf(segmentData, "--NoMidi--");
     }
+  }
+  if (!BUTTON0_VALUES[0] && !BUTTON0_VALUES[9]) {
+    setupComboLatched = false;
   }
   // setup mode buttons: always consume the press, only act on it in setup mode
   if (BUTTON0_PUSHTIME[1] > 10) {
@@ -143,10 +144,6 @@ void readInputs() {
   if (BUTTON0_PUSHTIME[3] > 10) {
     BUTTON0_PUSHTIME[3] = 0;
     if (_SETUPMODE_) BUTTON_NXT = true;
-  }
-  if (BUTTON0_PUSHTIME[4] > 10) {
-    BUTTON0_PUSHTIME[4] = 0;
-    if (_SETUPMODE_) BUTTON_SEL = true;
   }
 
   delayMicroseconds(10);

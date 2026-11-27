@@ -56,7 +56,7 @@ void setup() {
 #ifdef USE_ETHERNET
   initEthernet();
 #endif
-  updateDisplayTimer.begin(updateSevenSegment, 250);
+  updateDisplayTimer.begin(updateSevenSegment, 50);
   softPWMTimer.begin(updateSoftPWM, 100);
 }
 
@@ -116,34 +116,53 @@ void handleOSCPacket(uint8_t *data, int len) {
   }
 }
 
-uint8_t oscInBuffer[1536];
-
 #ifdef USE_ETHERNET
 void readUdpOsc() {
+  static uint8_t buf[1536];
   int msg_size;
   if ((msg_size = Udp.parsePacket()) > 0) {
-    int len = Udp.read(oscInBuffer, min(msg_size, (int)sizeof(oscInBuffer)));
-    handleOSCPacket(oscInBuffer, len);
+    int len = Udp.read(buf, min(msg_size, (int)sizeof(buf)));
+    handleOSCPacket(buf, len);
   }
 }
 #endif
 
 #ifdef USE_SLIP_SERIAL
+// Non-blocking SLIP (RFC 1055) decoder: consumes what is buffered, keeps a
+// partial packet across loop() calls and dispatches on each END byte.
 void readSerialOSC() {
-  if (SLIPSerial.available()) {
-    int len = 0;
-    while (!SLIPSerial.endofPacket()) {
-      while (SLIPSerial.available() > 0) {
-        uint8_t b = SLIPSerial.read();
-        if (len < (int)sizeof(oscInBuffer)) oscInBuffer[len++] = b;
-      }
+  const uint8_t SLIP_END = 0xC0, SLIP_ESC = 0xDB, SLIP_ESC_END = 0xDC, SLIP_ESC_ESC = 0xDD;
+  static uint8_t buf[1536];
+  static int len = 0;
+  static bool escaped = false;
+  while (SerialUSB.available() > 0) {
+    uint8_t b = SerialUSB.read();
+    if (b == SLIP_END) {
+      handleOSCPacket(buf, len);
+      len = 0;
+      escaped = false;
+      continue;
     }
-    handleOSCPacket(oscInBuffer, len);
+    if (escaped) {
+      if (b == SLIP_ESC_END) b = SLIP_END;
+      else if (b == SLIP_ESC_ESC) b = SLIP_ESC;
+      escaped = false;
+    } else if (b == SLIP_ESC) {
+      escaped = true;
+      continue;
+    }
+    if (len < (int)sizeof(buf)) buf[len++] = b;
   }
 }
 #endif
 
+// 50 us tick: drives the segment multiplexing / brightness timing;
+// the character buffer only needs refreshing once per ms
 void updateSevenSegment() {
-  sevseg.setChars(segmentData);
+  static uint8_t tick = 0;
+  if (++tick >= 20) {
+    tick = 0;
+    sevseg.setChars(segmentData);
+  }
   sevseg.refreshDisplay();
 }
