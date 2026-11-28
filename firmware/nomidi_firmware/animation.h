@@ -3,10 +3,9 @@ boolean animation = true;
 int animation_speed = 20;
 int animation_frame = 0;
 int animation_last_frame = 0;
-int animation_length = 74;
 
 
-char animation_data[][10] = {
+char animation_data[][11] = {
   "          ",
   "-         ",
   "--        ",
@@ -95,7 +94,7 @@ char animation_data[][10] = {
   "        ^^",
   "         ^",
   "         \\",
-  "         i",
+  "         I",
   "         /",
   "        __",
   "       __ ",
@@ -120,7 +119,7 @@ char animation_data[][10] = {
   "        ^^",
   "         ^",
   "         \\",
-  "         i",
+  "         I",
   "         /",
   "        __",
   "       __ ",
@@ -136,15 +135,16 @@ char animation_data[][10] = {
   "#         ",
   "          ",
   "-         ",
-  " -        ",
-  "I -       ",
-  "DI -      ",
-  "IDI -     ",
-  "OMIDI -   ",
-  "NOMIDI -  ",
-  " NOMIDI - ",
-  "- NOMIDI -",
-  "-        -",
-  "- NOMIDI -",
+  "--        ",
+  "i--       ",
+  "di--      ",
+  "idi--     ",
+  "Midi--    ",
+  "oMidi--   ",
+  "NoMidi--  ",
+  "-NoMidi-- ",
+  "--NoMidi--",
+  "--      --",
+  "--NoMidi--",
 
 };

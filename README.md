@@ -3,7 +3,7 @@
 
 ![NOMIDI Assembled](https://github.com/rlfbckr/nomidi/blob/1136a831244162e96c44ef483a0d44b69978a3aa/assets/images/nomidi_assembled.jpg)
 
-I build this controller out of frustration that [MIDI controllers](https://en.wikipedia.org/wiki/MIDI_controller) are still using only 7 bit resolution. **NOMIDI** is a OSC based controller with 10 channels each 10bit (12 or 14 bit should be possible as well) resolution for the sliders and knobs. The controller is based on a Teensy 4.1 microcontroller including a high speed ethernet port to broadcast and receive OSC to and from different nodes in the network.
+I build this controller out of frustration that [MIDI controllers](https://en.wikipedia.org/wiki/MIDI_controller) are still using only 7 bit resolution. **NOMIDI** is a OSC based controller with 10 channels each 12bit (0-4095) resolution for the sliders and knobs. The controller is based on a Teensy 4.1 microcontroller including a high speed ethernet port to broadcast and receive OSC to and from different nodes in the network.
  
 **PLEAYSE NOTE:** NOMIDI is OSC based in cannot be used in an "MIDI Environment". I can send/reicive only signals form OSC enabled Software and Hardware. e.g. MaxMSP, Supercollider, PureData, Processing, OpenFrameworks, monome norns, Abelton Live and many more.
  
@@ -28,15 +28,15 @@ I build this controller out of frustration that [MIDI controllers](https://en.wi
 ## Software
 *For flashing the firmware on the Teensy board these software compnents are needed:*
 
-- Arduino IDE (Version 1.8.13) [(download)](https://www.arduino.cc/en/software)
-- Teensyduino (Version 1.53) [(download)](https://www.pjrc.com/teensy/td_download.html)
+- Arduino IDE 2.x or arduino-cli [(download)](https://www.arduino.cc/en/software)
+- Teensy core 1.62 (board manager URL `https://www.pjrc.com/teensy/package_teensy_index.json`) [(info)](https://www.pjrc.com/teensy/td_download.html)
 
 ## Required Arduino libraries
-- OSCBundle  *[install via package manager]*
+- OSC ( OSCBundle ) *[comes with the Teensy core]*
 - Chrono  *[install via package manager]*
-- MUX74HC4067 *[install via package manager]*
+- MUX74HC4067 *[not in the package manager, install from [github.com/nlamprian/MUX74HC4067](https://github.com/nlamprian/MUX74HC4067)]*
 - SevSeg ( Seven Segment Multiplexing Library ) *[modefied version included in firmware sketch]*
-- NativeEthernet ( Teensy 4.1 ) *[comes with teensyduino]*
+- QNEthernet ( Teensy 4.1 ) *[install via package manager]*
 
 ## Bill of Materials
 [BOM](https://docs.google.com/spreadsheets/d/1EoTag_wGxFKfiME3yydL2qvFMf1TQeLivOXvCBYUS_A/edit#gid=0)
@@ -71,41 +71,48 @@ CPU Speed:  600 Mhz
 
 ## OSC messages
 
-### NOMDI -> software
+### NOMIDI -> software
 
-Potentiometer 1 (top row)
+Inputs are sent every 30 ms as an OSC bundle containing one message per changed element: `<index 0-9> <value>`.
+
+Potentiometer 0 (top row)
 ```
-/nm/p0 [0-4095] [0-4095] [0-4095] [0-4095] [0-4095] [0-4095] [0-4095] [0-4095] [0-4095] [0-4095]
+/nm/p0 <index 0-9> <0-4095>
 ```
-Potentiometer 0 (bottom row)
+Potentiometer 1 (second row)
 ```
-/nm/p1 [0-4095] [0-4095] [0-4095] [0-4095] [0-4095] [0-4095] [0-4095] [0-4095] [0-4095] [0-4095]
+/nm/p1 <index 0-9> <0-4095>
 ```
 Button 1 (top row)
 ```
-/nm/p1 [0/1] [0/1] [0/1] [0/1] [0/1] [0/1] [0/1] [0/1] [0/1] [0/1]
+/nm/b1 <index 0-9> <0/1>
 ```
 Fader
 ```
-/nm/f [0-4095] [0-4095] [0-4095] [0-4095] [0-4095] [0-4095] [0-4095] [0-4095] [0-4095] [0-4095]
+/nm/f <index 0-9> <0-4095>
 ```
 Button 0 (bottom row)
 ```
-/nm/p0 [0/1] [0/1] [0/1] [0/1] [0/1] [0/1] [0/1] [0/1] [0/1] [0/1]
+/nm/b0 <index 0-9> <0/1>
 ```
 
 
 ### software -> NOMIDI
+Accepted as single messages or bundles.
+
 LED (single)
 ```
 /nm/setled <pos 0-9> <brightness 0-100>
 ```
 7Segment (single segment)
 ```
-/nm/set7set <pos 0-9> <character>
+/nm/set7seg <pos 0-9> <character>
 ```
 
 7Segment (all segments)
 ```
 /nm/set7segall <character> <character> <character> <character> <character> <character> <character> <character> <character> <character>
 ```
+`<character>` is an ASCII code (`65` = `A`), a digit `0`-`9`, or a string (first character is used).
+
+Setup mode: hold bottom buttons 0 and 9 together for 2 s. Button 1 switches the menu item, buttons 2 / 3 decrease / increase the value (e.g. display brightness).

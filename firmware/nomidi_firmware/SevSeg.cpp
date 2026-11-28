@@ -377,21 +377,14 @@ void SevSeg::digitOff(byte digitNum) {
 
 // setBrightness
 /******************************************************************************/
-// Sets ledOnTime according to the brightness given. Standard brightness range
-// is 0 to 100. Flickering is more likely at brightness > 100, and < -100.
-// A positive brightness introduces a delay while the LEDs are on, and a
-// negative brightness introduces a delay while the LEDs are off.
+// NOMIDI: brightness 1..100 is the on-time share of a fixed 1000 us slot per
+// segment (8 segments -> 125 Hz). refreshDisplay() runs from a 50 us timer,
+// so brightness resolves in 5 % steps.
+// waitOffActive is left alone: resetting it mid-slot would stall the cycle.
 void SevSeg::setBrightness(int brightness) {
-  brightness = constrain(brightness, -200, 200);
-  if (brightness > 0) {
-    ledOnTime = map(brightness, 0, 100, 1, 2000);
-    waitOffTime = 0;
-    waitOffActive = false;
-  }
-  else {
-    ledOnTime = 0;
-    waitOffTime = map(brightness, 0, -100, 1, 2000);
-  }
+  brightness = constrain(brightness, 1, 100);
+  ledOnTime = brightness * 10;
+  waitOffTime = 1000 - ledOnTime;
 }
 
 
@@ -483,7 +476,17 @@ void SevSeg::setChars(char str[]) {
   for (byte digitNum = 0; digitNum < numDigits; digitNum++) {
     char ch = str[strIdx];
     if (ch == '\0') break; // NULL string terminator
-    if (ch >= '0' && ch <= '9') { // Numerical
+    // case-sensitive glyphs; all other letters map to one glyph regardless of case
+    if (ch == 'N') {
+      digitCodes[digitNum] = B00110111; // uppercase N (alphaCodes holds 'n')
+    }
+    else if (ch == 'o') {
+      digitCodes[digitNum] = B01011100; // lowercase o
+    }
+    else if (ch == 'i') {
+      digitCodes[digitNum] = B00000100; // lowercase i
+    }
+    else if (ch >= '0' && ch <= '9') { // Numerical
       digitCodes[digitNum] = numeralCodes[ch - '0'];
     }
     else if (ch >= 'A' && ch <= 'Z') {

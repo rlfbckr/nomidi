@@ -1,0 +1,14 @@
+{
+  "name": "nomidi-enclosure",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "board": "python3 extract_board.py",
+    "stl": "node export-stl.mjs",
+    "serve": "python3 -m http.server 8013"
+  },
+  "dependencies": {
+    "manifold-3d": "3.5.5",
+    "three": "0.187.0"
+  }
+}

@@ -1,5 +1,3 @@
-#include <Esplora.h>
-
 /*
   This file is part of
   NOMIDI - A OSC based performance controller
@@ -58,7 +56,7 @@ void setup() {
 #ifdef USE_ETHERNET
   initEthernet();
 #endif
-  updateDisplayTimer.begin(updateSevenSegment, 250);
+  updateDisplayTimer.begin(updateSevenSegment, 50);
   softPWMTimer.begin(updateSoftPWM, 100);
 }
 
@@ -87,51 +85,84 @@ void loop() {
 
 }
 
+void routeOSC(OSCMessage &msgIn) {
+  if (!msgIn.hasError()) {
+    msgIn.route("/nm/set7seg", OSCset7Seg);
+    msgIn.route("/nm/set7segall", OSCset7SegAll);
+    msgIn.route("/nm/setled", OSCsetLED);
+  }
+}
+
+void routeOSC(OSCBundle &msgIn) {
+  if (!msgIn.hasError()) {
+    msgIn.route("/nm/set7seg", OSCset7Seg);
+    msgIn.route("/nm/set7segall", OSCset7SegAll);
+    msgIn.route("/nm/setled", OSCsetLED);
+  }
+}
+
+// OSCBundle drops plain messages and OSCMessage can't parse bundles:
+// pick the decoder from the first byte ('#bundle' vs. '/address')
+void handleOSCPacket(uint8_t *data, int len) {
+  if (len <= 0) return;
+  if (data[0] == '#') {
+    OSCBundle bundle;
+    bundle.fill(data, len);
+    routeOSC(bundle);
+  } else {
+    OSCMessage msg;
+    msg.fill(data, len);
+    routeOSC(msg);
+  }
+}
+
 #ifdef USE_ETHERNET
 void readUdpOsc() {
-  OSCMessage msgIn;
+  static uint8_t buf[1536];
   int msg_size;
   if ((msg_size = Udp.parsePacket()) > 0) {
-    while (msg_size--)
-      msgIn.fill(Udp.read());
-    if (!msgIn.hasError()) {
-      msgIn.route("/nm/set7seg", OSCset7Seg);
-      msgIn.route("/nm/set7segall", OSCset7SegAll);
-      msgIn.route("/nm/setled", OSCsetLED);
-    }
+    int len = Udp.read(buf, min(msg_size, (int)sizeof(buf)));
+    handleOSCPacket(buf, len);
   }
 }
 #endif
 
 #ifdef USE_SLIP_SERIAL
+// Non-blocking SLIP (RFC 1055) decoder: consumes what is buffered, keeps a
+// partial packet across loop() calls and dispatches on each END byte.
 void readSerialOSC() {
-  if (SLIPSerial.available()) {
-    OSCBundle msgIn;
-
-    int size;
-    while (!SLIPSerial.endofPacket())
-      if ((size = SLIPSerial.available()) > 0) {
-        while (size--) msgIn.fill(SLIPSerial.read());
-      }
-    if (!msgIn.hasError()) {
-      msgIn.route("/nm/set7seg", OSCset7Seg);
-      msgIn.route("/nm/set7segall", OSCset7SegAll);
-      msgIn.route("/nm/setled", OSCsetLED);
-      // msgIn.route("/nm/sendall", OSCsendAll);
-
+  const uint8_t SLIP_END = 0xC0, SLIP_ESC = 0xDB, SLIP_ESC_END = 0xDC, SLIP_ESC_ESC = 0xDD;
+  static uint8_t buf[1536];
+  static int len = 0;
+  static bool escaped = false;
+  while (SerialUSB.available() > 0) {
+    uint8_t b = SerialUSB.read();
+    if (b == SLIP_END) {
+      handleOSCPacket(buf, len);
+      len = 0;
+      escaped = false;
+      continue;
     }
+    if (escaped) {
+      if (b == SLIP_ESC_END) b = SLIP_END;
+      else if (b == SLIP_ESC_ESC) b = SLIP_ESC;
+      escaped = false;
+    } else if (b == SLIP_ESC) {
+      escaped = true;
+      continue;
+    }
+    if (len < (int)sizeof(buf)) buf[len++] = b;
   }
 }
 #endif
 
-void action(OSCMessage &msg, int addrOffset) {
-  //digitalWrite(ledPins[msg.getInt(0)], HIGH);
-  ledIntesity[msg.getInt(0)] = 100;
-  delay(100);
-  ledIntesity[msg.getInt(0)] = 0;
-}
-
+// 50 us tick: drives the segment multiplexing / brightness timing;
+// the character buffer only needs refreshing once per ms
 void updateSevenSegment() {
-  sevseg.setChars(segmentData);
+  static uint8_t tick = 0;
+  if (++tick >= 20) {
+    tick = 0;
+    sevseg.setChars(segmentData);
+  }
   sevseg.refreshDisplay();
 }

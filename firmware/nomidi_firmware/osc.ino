@@ -18,43 +18,52 @@
   along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+// Character argument for the 7-segment display. Accepts
+// - an ASCII code (int/float), e.g. 65 -> 'A'
+// - a digit 0-9 (int/float); ASCII 0-9 are unprintable control codes anyway
+// - a string; its first character is used (Max sends umenu items this way)
+// Anything unprintable becomes a blank, so it can't terminate the display string.
+char oscChar(OSCMessage &msg, int i) {
+  int c = 0;
+  if (msg.isInt(i)) {
+    c = msg.getInt(i);
+  } else if (msg.isFloat(i)) {
+    c = (int) msg.getFloat(i);
+  } else if (msg.isString(i)) {
+    char buf[2] = { 0, 0 };
+    msg.getString(i, buf, sizeof(buf));
+    return buf[0] >= ' ' && buf[0] <= '~' ? buf[0] : ' ';
+  }
+  if (c >= 0 && c <= 9) return '0' + c;
+  return c >= ' ' && c <= '~' ? (char) c : ' ';
+}
+
 void OSCsetLED(OSCMessage &msg, int addrOffset) {
-#ifdef DEBUG_OSC_MSG
-  Serial.print("> /nm/setLED ");
-#endif
   int pos = msg.getInt(0);
   int intensity = msg.getInt(1);
-  if (pos >= 0 && pos < 10) {
 #ifdef DEBUG_OSC_MSG
-    Serial.print(pos);
-    Serial.print(" ");
-    Serial.println(intensity);
+  LOG("> /nm/setled %d %d\n", pos, intensity);
 #endif
+  if (pos >= 0 && pos < 10) {
     ledIntesity[pos] = intensity;
   }
 }
 
 void OSCset7Seg(OSCMessage &msg, int addrOffset) {
-#ifdef DEBUG_OSC_MSG
-  Serial.print("> /nm/set7seg ");
-#endif
   int pos = msg.getInt(0);
-  char letter = (char) msg.getInt(1);
-  if (pos >= 0 && pos < 10) {
+  char letter = oscChar(msg, 1);
 #ifdef DEBUG_OSC_MSG
-    Serial.print(pos);
-    Serial.print(" ");
-    Serial.println(letter);
+  LOG("> /nm/set7seg %d %c\n", pos, letter);
 #endif
+  if (pos >= 0 && pos < 10) {
     segmentData[pos] = letter;
   }
 }
 
 void OSCset7SegAll(OSCMessage &msg, int addrOffset) {
-  int pos = msg.getInt(0);
-  char letter = (char) msg.getInt(1);
-  for (int i = 0; i < 10; i++) {
-    segmentData[i] = (char) msg.getInt(i);
+  int n = min(msg.size(), 10);
+  for (int i = 0; i < n; i++) {
+    segmentData[i] = oscChar(msg, i);
   }
 }
 
@@ -82,16 +91,18 @@ void sendInputsOSC() {
       BUTTON1_VALUES_LAST_SEND[i] = BUTTON1_VALUES[i];
     }
   }
+  if (bndl.size() > 0) {
 #ifdef USE_SLIP_SERIAL
-  SLIPSerial.beginPacket();
-  bndl.send(SLIPSerial);
-  SLIPSerial.endPacket();
+    SLIPSerial.beginPacket();
+    bndl.send(SLIPSerial);
+    SLIPSerial.endPacket();
 #endif
 #ifdef USE_ETHERNET
-  Udp.beginPacket(serverIP, serverPort);
-  bndl.send(Udp);
-  Udp.endPacket();
+    Udp.beginPacket(serverIP, serverPort);
+    bndl.send(Udp);
+    Udp.endPacket();
 #endif
+  }
   bndl.empty();
 
 }

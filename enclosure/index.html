@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>NOMIDI case</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1d21; font-family: system-ui, sans-serif; }
+    #info { position: absolute; left: 12px; bottom: 10px; color: #aaa; font-size: 12px; white-space: pre; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/",
+        "manifold-3d": "./node_modules/manifold-3d/manifold.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="info">loading…</div>
+  <script type="module" src="./mockup.js"></script>
+</body>
+</html>
